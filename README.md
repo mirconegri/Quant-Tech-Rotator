@@ -104,15 +104,15 @@ python monthly_executor.py
 **Expected Output:**
 
 ```text
-Avvio scansione mercato (Metodo REST Diretto)...
+Starting market scan (Direct REST Method)...
 [*********************100%***********************]  10 of 10 completed
-Top 3 del mese selezionati: ['MSFT', 'TSM', 'AMZN']
-Chiusura vecchie posizioni...
-Capitale totale: $100000.00. Acquisto $33333.33 per ogni titolo.
-✅ Ordine Inviato: COMPRATO MSFT
-✅ Ordine Inviato: COMPRATO TSM
-✅ Ordine Inviato: COMPRATO AMZN
-Ribilanciamento mensile completato con successo!
+Top 3 selected for this month: ['MSFT', 'TSM', 'AMZN']
+Closing existing positions...
+Total equity: $100000.00. Buying $33333.33 per position.
+✅ Order Sent: BOUGHT MSFT
+✅ Order Sent: BOUGHT TSM
+✅ Order Sent: BOUGHT AMZN
+Monthly rebalancing completed successfully!
 ```
 
 ## Security
