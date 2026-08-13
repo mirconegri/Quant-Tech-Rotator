@@ -1,4 +1,4 @@
-# Sicurezza
+# Security
 .env
 *.env
 
@@ -7,7 +7,7 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# Ambienti virtuali
+# Virtual Environments
 venv/
 .venv/
 env/
