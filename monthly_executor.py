@@ -2,8 +2,9 @@ import yfinance as yf
 import requests
 import time
 
-API_KEY = 'INSERISCI_QUI_LA_TUA_API_KEY'
-SECRET_KEY = 'INSERISCI_QUI_LA_TUA_SECRET_KEY'
+# --- 1. CONFIGURATION ---
+API_KEY = 'INSERT_YOUR_API_KEY_HERE'
+SECRET_KEY = 'INSERT_YOUR_SECRET_KEY_HERE'
 BASE_URL = 'https://paper-api.alpaca.markets'
 
 HEADERS = {
@@ -11,61 +12,60 @@ HEADERS = {
     "APCA-API-SECRET-KEY": SECRET_KEY
 }
 
-# --- 2. DEFINIZIONE UNIVERSO ---
+# --- 2. UNIVERSE DEFINITION ---
 tickers = ["AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "TSLA", "NFLX", "AVGO", "TSM"]
 
-def esegui_ribilanciamento():
-    print("Avvio scansione mercato (Metodo REST Diretto)...")
-    
-    # --- 3. CALCOLO MOMENTUM (Ultimi 60 giorni) ---
+def run_rebalancing():
+    print("Starting market scan (Direct REST Method)...")
+
+    # --- 3. MOMENTUM CALCULATION (Last 60 days) ---
     data = yf.download(tickers, period="4mo", interval="1d")["Close"]
     momentum_60 = data.pct_change(periods=60).iloc[-1].dropna()
-    
-    # --- 4. SELEZIONE E FILTRO RISCHIO ---
-    classifica = momentum_60.sort_values(ascending=False)
-    top_3 = classifica[classifica > 0].head(3).index.tolist()
-    
-    print(f"Top 3 del mese selezionati: {top_3}")
-    
-    # --- 5. ESECUZIONE SU ALPACA ---
-    print("Chiusura vecchie posizioni...")
+
+    # --- 4. SELECTION & RISK FILTER ---
+    ranking = momentum_60.sort_values(ascending=False)
+    top_3 = ranking[ranking > 0].head(3).index.tolist()
+
+    print(f"Top 3 selected for this month: {top_3}")
+
+    # --- 5. ALPACA EXECUTION ---
+    print("Closing existing positions...")
     requests.delete(f"{BASE_URL}/v2/positions", headers=HEADERS)
-    time.sleep(3) # Pausa per permettere ai server di elaborare
-    
+    time.sleep(3)  # Pause to allow servers to process
+
     if not top_3:
-        print("Nessun titolo ha momentum positivo. Resto in CASH.")
+        print("No stock has positive momentum. Holding 100% CASH.")
         return
 
-    # Ottieni il saldo del conto
     account_resp = requests.get(f"{BASE_URL}/v2/account", headers=HEADERS).json()
-    
+
     if 'equity' not in account_resp:
-        print(f"Errore di connessione ad Alpaca: {account_resp}")
-        print("Assicurati di aver incollato correttamente le tue API Key!")
+        print(f"Alpaca connection error: {account_resp}")
+        print("Make sure you have correctly pasted your API Keys!")
         return
-        
+
     equity = float(account_resp['equity'])
-    budget_per_titolo = equity / len(top_3)
-    
-    print(f"Capitale totale: ${equity:.2f}. Acquisto ${budget_per_titolo:.2f} per ogni titolo.")
-    
-    # Invia gli ordini di acquisto frazionato
+    budget_per_stock = equity / len(top_3)
+
+    print(f"Total equity: ${equity:.2f}. Buying ${budget_per_stock:.2f} per position.")
+
+    # Submit fractional buy orders
     for ticker in top_3:
         order_data = {
             "symbol": ticker,
-            "notional": str(round(budget_per_titolo, 2)),
+            "notional": str(round(budget_per_stock, 2)),
             "side": "buy",
             "type": "market",
             "time_in_force": "day"
         }
         res = requests.post(f"{BASE_URL}/v2/orders", json=order_data, headers=HEADERS)
-        
+
         if res.status_code in [200, 201]:
-            print(f"✅ Ordine Inviato: COMPRATO {ticker}")
+            print(f"✅ Order Sent: BOUGHT {ticker}")
         else:
-            print(f"❌ Errore su {ticker}: {res.json()}")
-            
-    print("Ribilanciamento mensile completato con successo!")
+            print(f"❌ Error on {ticker}: {res.json()}")
+
+    print("Monthly rebalancing completed successfully!")
 
 if __name__ == "__main__":
-    esegui_ribilanciamento()
+    run_rebalancing()
