@@ -5,6 +5,8 @@
 [![Status](https://img.shields.io/badge/Status-Paper_Trading-orange?style=for-the-badge)]()
 [![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
 
+> 🌐 **<a href="https://quant-tech-rotator.mirconegri.com" target="_blank">Visit the project website</a>**
+
 An automated quantitative trading script executing a **Cross-Sectional Momentum strategy** on top US Tech stocks. Powered by the Alpaca Paper Trading API, it dynamically rebalances a portfolio monthly while employing strict macroeconomic crash filters.
 
 This project is the culmination of a 5-phase research journey into algorithmic trading, moving from theoretical retail indicators to institutional-grade systematic execution.
