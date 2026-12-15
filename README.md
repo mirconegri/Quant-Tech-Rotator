@@ -13,6 +13,7 @@ This project is the culmination of a 5-phase research journey into algorithmic t
 
 ## Table of Contents
 
+- [Preview](#preview)
 - [The Quant Journey](#the-quant-journey)
 - [Strategy Logic](#strategy-logic)
 - [Tech Stack and Design Decisions](#tech-stack-and-design-decisions)
@@ -23,6 +24,11 @@ This project is the culmination of a 5-phase research journey into algorithmic t
 - [Contributing](#contributing)
 - [License](#license)
 
+## Preview
+
+![Monthly rotation flow diagram](images/rotation-flow.png)
+
+How one monthly run works, from the 10-ticker universe to the Alpaca paper orders. Diagram of `monthly_executor.py`: it shows the strategy logic, not performance results.
 ## The Quant Journey
 
 This project was developed through a rigorous 5-phase research pipeline, moving away from subjective chart reading toward purely data-driven mathematics:
@@ -59,6 +65,7 @@ During development on Python 3.13, the official `alpaca-trade-api` caused fatal 
 Quant-Tech-Rotator/
 ├── monthly_executor.py   # Main bot logic (data fetching, math, API execution)
 ├── requirements.txt      # Python dependencies
+├── images/               # README diagram (monthly rotation flow)
 ├── .env.example          # Template for Alpaca API keys
 └── README.md
 ```
