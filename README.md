@@ -1,15 +1,15 @@
 # Quant-Tech-Rotator
 
-[![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![Alpaca API](https://img.shields.io/badge/Alpaca-REST_API-FCDA05?style=for-the-badge&logo=alpaca&logoColor=black)](https://alpaca.markets/)
 [![Status](https://img.shields.io/badge/Status-Paper_Trading-orange?style=for-the-badge)]()
 [![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
 
 > **[Visit the project website](https://quant-tech-rotator.mirconegri.com)**
 
-An automated quantitative trading script executing a **Cross-Sectional Momentum strategy** on top US Tech stocks. Powered by the Alpaca Paper Trading API, it dynamically rebalances a portfolio monthly while employing strict macroeconomic crash filters.
+A quantitative trading script executing a **Cross-Sectional Momentum strategy** on 10 US mega-cap tech stocks. Run manually once a month, it ranks the universe by 60-trading-day momentum, keeps only the strictly positive performers (up to 3), and rebalances an Alpaca **paper trading** account into them in equal shares — or holds 100% cash when none qualifies.
 
-This project is the culmination of a 5-phase research journey into algorithmic trading, moving from theoretical retail indicators to institutional-grade systematic execution.
+This project is the culmination of a 5-phase research journey into algorithmic trading, moving from theoretical retail indicators to systematic execution.
 
 ## Table of Contents
 
@@ -29,35 +29,36 @@ This project is the culmination of a 5-phase research journey into algorithmic t
 ![Monthly rotation flow diagram](images/rotation-flow.png)
 
 How one monthly run works, from the 10-ticker universe to the Alpaca paper orders. Diagram of `monthly_executor.py`: it shows the strategy logic, not performance results.
+
 ## The Quant Journey
 
-This project was developed through a rigorous 5-phase research pipeline, moving away from subjective chart reading toward purely data-driven mathematics:
+This project was developed through a 5-phase research pipeline, moving away from subjective chart reading toward purely data-driven mathematics:
 
 1. **Awareness:** Acknowledging the limitations and lag of standard retail indicators (RSI, MACD).
 2. **Adaptive Volatility:** Understanding market regimes and the dangers of applying static strategies to dynamic markets.
 3. **Multi-Factor Models & Alpha Decay:** Testing institutional equations (e.g., GTJA191 dataset) and discovering how public formulas lose their edge over time due to high-frequency arbitrage.
-4. **Multi-Asset Architecture:** Developing a custom AI-assisted Cross-Sectional algorithm. Backtesting on the S&P 500 during development reported a **1.21 Sharpe Ratio** and a +40% annual return (2024 data) with minimal drawdown.
-5. **Paper Trading (Current):** Connecting the mathematical brain to real-time market data via the Alpaca REST API to test execution, slippage, and latency with simulated funds.
+4. **Multi-Asset Architecture:** Developing a custom AI-assisted Cross-Sectional algorithm. Backtesting on the S&P 500 during development reported a 1.21 Sharpe Ratio and a +40% annual return (2024 data) with minimal drawdown. That backtest is **not in this repository** — no backtest code, dataset, or results are shipped here, so those figures cannot be reproduced or verified from this repo and are not a performance claim for the script below.
+5. **Paper Trading (Current):** Connecting the ranking logic to daily market data (`yfinance`) and order execution via the Alpaca REST API, to test execution with simulated funds. The script contains no slippage or latency measurement.
 
 ## Strategy Logic
 
-The algorithm operates on a strict monthly rebalancing schedule (stateless execution).
+The script is stateless and meant to be run manually once a month; no scheduler is included in the repository.
 
 - **Universe:** 10 Mega-Cap Tech stocks (`AAPL, MSFT, NVDA, GOOGL, AMZN, META, TSLA, NFLX, AVGO, TSM`).
-- **Momentum Calculation:** Measures the 60-day Rate of Change (RoC) for all assets.
-- **Selection:** Ranks the universe and selects the **Top 3** performing stocks.
-- **Crash Filter (Risk Management):** If a stock is in the Top 3 but its 60-day momentum is negative, it is discarded. If all stocks are negative, the bot sells everything and holds 100% Cash to survive market crashes.
-- **Allocation:** Equal weight (one third of total equity per position) distributed via fractional shares.
+- **Momentum Calculation:** Rate of Change (RoC) over the last **60 trading days** for every asset, computed from 4 months of daily closing prices (`pct_change(periods=60)`).
+- **Selection:** Ranks the universe by momentum, keeps only stocks with **strictly positive** momentum (zero does not qualify), and selects up to the **Top 3**.
+- **Crash Filter (Risk Management):** A stock whose 60-trading-day momentum is zero or negative is discarded, even if it ranks in the Top 3. If no stock has positive momentum, the script closes all positions and holds 100% cash.
+- **Allocation:** Total account equity is split equally **among the selected stocks** and invested via fractional (notional) market orders: one third each when three stocks qualify, half each when two qualify, and the full equity in a single stock when only one qualifies. No cash is held back for the empty slots.
 
 ## Tech Stack and Design Decisions
 
-- **Language:** Python 3.13
-- **Market Data:** `yfinance` (Pandas-based historical data parsing)
-- **Broker Integration:** `requests` (Alpaca REST API, paper trading endpoint `paper-api.alpaca.markets`)
+- **Language:** Python 3.10+ (developed on Python 3.13)
+- **Market Data:** `yfinance>=1.5.0` (daily closing prices, parsed with `pandas>=2.3.0`)
+- **Broker Integration:** `requests>=2.32.0` (Alpaca REST API, paper trading endpoint `paper-api.alpaca.markets`)
 
 ### Why pure `requests` instead of the official Alpaca SDK?
 
-During development on Python 3.13, the official `alpaca-trade-api` caused fatal compilation errors due to its `PyYAML` dependency requiring heavy C++ Build Tools. To keep the script lightweight, portable, and completely dependency-free regarding OS-level compilers, the broker communication was rewritten using pure HTTP REST calls via the standard `requests` library.
+During development on Python 3.13, the official `alpaca-trade-api` caused fatal compilation errors due to its `PyYAML` dependency requiring heavy C++ Build Tools. To keep the script lightweight and portable, with no OS-level compiler requirement, the broker communication was rewritten using pure HTTP REST calls via the `requests` library.
 
 ## Project Structure
 
@@ -65,8 +66,12 @@ During development on Python 3.13, the official `alpaca-trade-api` caused fatal 
 Quant-Tech-Rotator/
 ├── monthly_executor.py   # Main bot logic (data fetching, math, API execution)
 ├── requirements.txt      # Python dependencies
-├── images/               # README diagram (monthly rotation flow)
-├── .env.example          # Template for Alpaca API keys
+├── images/
+│   └── rotation-flow.png # README diagram (monthly rotation flow)
+├── .env.example          # Template for Alpaca API keys (copy to .env)
+├── .gitignore            # Keeps .env and virtual environments out of git
+├── CONTRIBUTING.md
+├── LICENSE
 └── README.md
 ```
 
@@ -94,17 +99,28 @@ source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-3. Configure your API keys. **Never commit your real keys!** Replace the `API_KEY` and `SECRET_KEY` placeholders at the top of `monthly_executor.py` with your Alpaca paper trading keys (see `.env.example` for the key names). The script file is tracked by git, so do not commit it after adding real keys.
+3. Configure your API keys. **Never commit your real keys!** Copy the template to `.env` (which is gitignored) and fill in your Alpaca paper trading keys:
+
+```bash
+cp .env.example .env   # Windows: copy .env.example .env
+```
+
+```text
+API_KEY=your_paper_api_key
+SECRET_KEY=your_paper_secret_key
+```
+
+Alternatively, export `API_KEY` and `SECRET_KEY` in the environment; exported variables take precedence over `.env`. The script reads the keys from the environment or `.env` at startup and stops with an explanatory message if they are missing — do not write real keys into `monthly_executor.py`, which is tracked by git.
 
 ## Usage
 
-Run the script on the first trading day of the month, ideally 1 hour before market close:
+Run the script manually on the first trading day of the month, ideally 1 hour before market close. No scheduler is included; wrapping it in cron or a similar tool is up to you.
 
 ```bash
 python monthly_executor.py
 ```
 
-**Expected Output:**
+**Expected Output** (tickers and amounts are an example; the `yfinance` progress line may vary):
 
 ```text
 Starting market scan (Direct REST Method)...
@@ -112,24 +128,26 @@ Starting market scan (Direct REST Method)...
 Top 3 selected for this month: ['MSFT', 'TSM', 'AMZN']
 Closing existing positions...
 Total equity: $100000.00. Buying $33333.33 per position.
-Order Sent: BOUGHT MSFT
-Order Sent: BOUGHT TSM
-Order Sent: BOUGHT AMZN
+✅ Order Sent: BOUGHT MSFT
+✅ Order Sent: BOUGHT TSM
+✅ Order Sent: BOUGHT AMZN
 Monthly rebalancing completed successfully!
 ```
+
+When fewer than three stocks have strictly positive momentum, the selected list is shorter and each position gets a larger share (half the equity each for two stocks, all of it for one). When none qualifies, the output ends with `No stock has positive momentum. Holding 100% CASH.` after the existing positions are closed. A rejected order prints a `❌ Error on <ticker>: ...` line with the Alpaca response instead of the confirmation.
 
 ## Configuration and Environment
 
 | Item | Value | Notes |
 | --- | --- | --- |
-| `API_KEY` | *(your Alpaca key)* | Placeholder at the top of `monthly_executor.py` |
-| `SECRET_KEY` | *(your Alpaca secret)* | Placeholder at the top of `monthly_executor.py` |
-| `BASE_URL` | `https://paper-api.alpaca.markets` | Paper trading endpoint — no real money is used |
+| `API_KEY` | *(your Alpaca paper key)* | Environment variable or `.env` file (see `.env.example`) |
+| `SECRET_KEY` | *(your Alpaca paper secret)* | Environment variable or `.env` file (see `.env.example`) |
+| `BASE_URL` | `https://paper-api.alpaca.markets` | Hardcoded paper trading endpoint — no real money is used |
 
 **Security notes:**
 
-- **Token handling:** Never commit your Alpaca `API_KEY` or `SECRET_KEY` to GitHub. The repository uses `.gitignore` to prevent uploading environment files — but note that `monthly_executor.py` itself is tracked, so keep real keys out of it when committing.
-- **Execution:** The script is entirely stateless. It wipes current positions and repurchases the new allocation. Do not run this script multiple times a day, or you will lose capital to broker spread/slippage. Run it strictly **once a month**.
+- **Token handling:** Never commit your Alpaca `API_KEY` or `SECRET_KEY` to GitHub. Keys live in the environment or in `.env`, which `.gitignore` keeps out of git; `monthly_executor.py` contains no keys.
+- **Execution:** The script is entirely stateless. Each run closes all current positions, waits 3 seconds, then buys the new allocation; it does not check the close-positions response or confirm order fills. Do not run this script multiple times a day, or you will lose capital to broker spread/slippage. Run it strictly **once a month**.
 
 ## Contributing
 
